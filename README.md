@@ -2,13 +2,27 @@
 
 Build a toy private pool in 5 steps. Then try to rob it.
 
-It's 100 lines of JavaScript. No wallet, no tokens, nothing to install except [Node.js](https://nodejs.org/en/download).
+It's 100 lines of JavaScript. No wallet and no tokens. Play in your browser, or run it in the terminal with [Node.js](https://nodejs.org/en/download).
+
+**[Rob this pool in your browser](https://smilewithkhushi.github.io/tiny-private-pool/)**
+
+![The pool after a robbery. The safety check is off, the pool is empty, and Maya put in 50 and took out 100.](images/robbed.png)
 
 > **This is a learning toy. Never use it with real money.** It isn't private: the pool can see your note and your secret key. It has no blockchain and no zero-knowledge proof. It is not Horizen code.
 
-## Play with it
+## How to play
 
-**[Rob this pool in your browser](https://smilewithkhushi.github.io/tiny-private-pool/)**, or open `index.html` on your computer. Put Maya's and Leo's money in the pool, try the four cheats, then turn off the nullifier check and watch it drain.
+1. Put in 50 for Maya and 50 for Leo.
+2. Try the four cheats. The pool blocks them all.
+
+![All four cheats marked as blocked, with 50 left in the pool for Leo.](images/blocked.png)
+
+3. Click "Start again" and put both deposits back in.
+4. Turn off "Block used notes", then spend a note twice. The pool drains, and Leo can't get the 50 back.
+
+You can also open "What happens to Maya's note" to follow her note through the pool:
+
+![Four steps from note to tag, and a tree that joins all eight slots into one fingerprint.](images/how-it-works.png)
 
 ## Run it in the terminal
 
@@ -30,7 +44,7 @@ The keys in the demo are random, made fresh on every run, and don't control anyt
 | 4. Nullifier | Gives each note a one-time tag | You can spend the same note twice |
 | 5. Withdraw | Checks the owner, the note and the tag | Anyone can take the money |
 
-## What you'll see
+## What you'll see in the terminal
 
 ```txt
 honest withdrawal: paid 50
@@ -41,7 +55,7 @@ steal Leo's note: blocked, not your note
 pool balance: 70
 ```
 
-## Break it
+## Break it in the code
 
 In `tiny-pool.mjs`, find this line:
 
