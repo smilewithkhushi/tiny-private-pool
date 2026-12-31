@@ -6,7 +6,11 @@ It's 100 lines of JavaScript. No wallet, no tokens, nothing to install except [N
 
 > **This is a learning toy. Never use it with real money.** It isn't private: the pool can see your note and your secret key. It has no blockchain and no zero-knowledge proof. It is not Horizen code.
 
-## Run it
+## Play with it
+
+**[Rob this pool in your browser](https://smilewithkhushi.github.io/tiny-private-pool/)**, or open `index.html` on your computer. Put Maya's and Leo's money in the pool, try the four cheats, then turn off the nullifier check and watch it drain.
+
+## Run it in the terminal
 
 ```bash
 git clone https://github.com/smilewithkhushi/tiny-private-pool.git
@@ -52,6 +56,13 @@ if (false) throw new Error('note already spent');
 ```
 
 Now "spend it again" gets paid too.
+
+## Files
+
+- `tiny-pool.mjs`: the pool, and the terminal demo
+- `index.html`: the web page
+- `pool-web.js`: the same rules, made to run in a browser
+- `test.mjs`: checks that both versions follow the same rules. Run it with `node --test test.mjs`
 
 ## What's missing
 

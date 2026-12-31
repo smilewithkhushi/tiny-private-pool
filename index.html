@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rob this pool</title>
+<meta name="description" content="A toy private pool you can try to rob. No wallet, no real money. For learning only.">
+<meta property="og:title" content="Rob this pool">
+<meta property="og:description" content="A toy private pool you can try to rob. No wallet, no real money.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23eefafa'/><path d='M0 14q4-4 8 0t8 0 8 0 8 0v12q0 6-6 6H6q-6 0-6-6z' fill='%231189a8'/></svg>">
+<style>
+:root {
+  --page: #d3ecee; --tile: #e3f4f4; --grout: #b5dade; --white: #ffffff; --water: #1189a8; --deep: #083f56; --quiet: #456775;
+  --red: #c62828; --sun: #ffc93c; --green: #1c7a4d;
+  --sign: Futura, "Century Gothic", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif;
+  --line: 2px solid var(--deep);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--deep); font: 17px/1.5 var(--body); }
+main, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+header { padding: 26px 0 18px; }
+h1 { font: 700 clamp(2.5rem, 7vw, 4rem)/1 var(--sign); letter-spacing: -.03em; margin: 0 0 8px; }
+header p { margin: 0; max-width: 62ch; }
+h2 { font: 700 1.35rem/1.2 var(--sign); margin: 0; }
+h3 { font: 700 1.08rem/1.25 var(--sign); margin: 0 0 4px; }
+p { margin: 0; }
+button { font: 600 1rem/1.25 var(--body); color: var(--deep); background: var(--white); border: var(--line); border-radius: 8px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+button:hover:not(:disabled) { background: #fff0c2; }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { color: #5d7680; border-color: #a9c0c6; background: #f1f6f6; cursor: not-allowed; }
+:focus-visible { outline: 4px solid var(--red); outline-offset: 2px; }
+.box { background: var(--white); border: var(--line); border-radius: 14px; padding: 20px; }
+
+/* two people standing at the edge of the pool */
+.deck { display: flex; justify-content: space-between; gap: 16px; padding: 0 26px; }
+.person { display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: end; background: var(--white); border: var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; padding: 12px 16px 0; }
+.person svg { width: 78px; height: 78px; display: block; grid-row: span 2; }
+.who { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.who span { white-space: nowrap; }
+.who strong { font: 700 1.2rem var(--sign); }
+.who b { font: 700 1.35rem var(--sign); }
+.acts { display: flex; gap: 8px; padding-bottom: 14px; }
+.acts button:not(:disabled) { background: var(--sun); }
+.acts button:not(:disabled):hover { background: #ffda75; }
+
+.basin { position: relative; height: 290px; border: 8px solid var(--deep); border-radius: 6px 6px 26px 26px; overflow: hidden;
+  background-color: var(--tile); background-image: linear-gradient(var(--grout) 2px, transparent 2px), linear-gradient(90deg, var(--grout) 2px, transparent 2px); background-size: 28px 28px; }
+.water { position: absolute; inset: auto 0 0; height: 0; background: var(--water); opacity: .92; transition: height 1.1s cubic-bezier(.5, 0, .2, 1); }
+.water::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 10px; margin-bottom: -1px;
+  background: radial-gradient(ellipse 20px 10px at 20px 10px, var(--water) 98%, transparent) 0 0 / 40px 10px repeat-x; }
+.basin[data-empty="true"] .water::before { display: none; }
+.marks span { position: absolute; right: 12px; transform: translateY(50%); font: 700 1rem var(--sign); background: var(--white); border: var(--line); border-radius: 6px; padding: 0 8px; }
+.total { position: absolute; left: 0; right: 0; top: 34px; margin: 0 auto; width: max-content; text-align: center; background: var(--white); border: var(--line); border-radius: 12px; padding: 6px 22px 10px; line-height: 1.2; }
+.total b { display: block; font: 700 3.2rem/1 var(--sign); }
+.slots { position: absolute; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.slots li { height: 58px; border: 2px dashed var(--deep); border-radius: 6px; display: grid; place-content: center; text-align: center; font-size: .85rem; line-height: 1.25; background: rgba(255,255,255,.72); }
+.slots li.full { background: var(--white); border-style: solid; }
+.slots li.full b { font-size: .95rem; }
+
+/* what just happened */
+.result { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; align-items: center; margin: 16px 0; background: var(--deep); color: var(--white); border: var(--line); border-radius: 14px; padding: 16px 20px; min-height: 108px; }
+.result svg { width: 46px; height: 46px; }
+.result svg g { display: none; fill: none; stroke: var(--white); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.result[data-kind="start"] .i-start, .result[data-kind="ok"] .i-ok, .result[data-kind="blocked"] .i-blocked, .result[data-kind="off"] .i-robbed, .result[data-kind="robbed"] .i-robbed { display: block; }
+.result strong { display: block; font: 700 1.5rem/1.25 var(--sign); }
+.result p { margin-top: 4px; max-width: 78ch; }
+.result[data-kind="robbed"] { background: var(--red); border-color: var(--red); }
+
+/* cheats and the safety check */
+.play { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: stretch; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+.hint { margin-bottom: 14px; }
+#reset { white-space: nowrap; }
+.cheats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cheat { display: grid; grid-template-columns: 46px 1fr; gap: 0 12px; align-items: start; text-align: left; padding: 14px; font-weight: 400; }
+.cheat svg { width: 46px; height: 46px; }
+.cheat b { display: block; font: 700 1.05rem/1.25 var(--sign); }
+.cheat small { display: block; font-size: .92rem; line-height: 1.35; margin-top: 3px; }
+.tag { display: inline-block; margin-top: 9px; font-weight: 600; font-size: .88rem; line-height: 1.3; border-radius: 6px; padding: 2px 9px; border: 2px solid currentColor; color: var(--quiet); }
+.tag[data-state="blocked"] { background: var(--deep); border-color: var(--deep); color: var(--white); }
+.tag[data-state="worked"] { background: var(--red); border-color: var(--red); color: var(--white); }
+.safety { display: flex; flex-direction: column; gap: 14px; }
+.safety[data-on="false"] { border-color: var(--red); background: #fdeeee; }
+.switch { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 14px; }
+.switch i { flex: none; width: 52px; height: 28px; border-radius: 14px; background: var(--green); position: relative; }
+.switch i::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--white); top: 3px; left: 27px; transition: left .15s; }
+.switch[aria-checked="false"] i { background: var(--red); }
+.switch[aria-checked="false"] i::after { left: 3px; }
+.switch b { font: 700 1.15rem var(--sign); }
+
+/* sections that open and close */
+.more { display: grid; gap: 12px; margin: 16px 0 24px; }
+details.box { padding: 0; }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; cursor: pointer; list-style: none; border-radius: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: #fff0c2; }
+summary span { display: block; }
+summary::after { content: ""; flex: none; width: 11px; height: 11px; margin-right: 6px; border: solid var(--deep); border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
+details[open] > summary { border-bottom: var(--line); border-radius: 12px 12px 0 0; }
+details[open] > summary::after { transform: translateY(3px) rotate(225deg); }
+.inside { padding: 20px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pane { min-width: 0; border: var(--line); border-radius: 10px; padding: 16px; }
+.pane.open { background: var(--tile); }
+.pane.secret { background: #fff6dc; }
+.pane > p { margin-bottom: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid #7fa3ad; font-variant-numeric: tabular-nums; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 14px 0 0; }
+.facts dt { font-weight: 600; } .facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+.steps li { position: relative; border: var(--line); border-radius: 10px; padding: 14px; background: var(--tile); font-size: .95rem; line-height: 1.4; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; top: 50%; right: -25px; width: 12px; height: 12px; border: solid var(--deep); border-width: 3px 3px 0 0; transform: translateY(-50%) rotate(45deg); }
+.steps output { display: block; margin-top: 10px; background: var(--white); border: 1px solid #7fa3ad; border-radius: 6px; padding: 5px 9px; font-weight: 600; }
+figure { margin: 20px 0 0; border: var(--line); border-radius: 10px; padding: 16px; }
+figure svg { display: block; width: 100%; height: auto; max-height: 270px; }
+figcaption { margin-top: 10px; max-width: 78ch; }
+.tree line { stroke: #7fa3ad; stroke-width: 2; }
+.tree line.path { stroke: var(--red); stroke-width: 4; }
+.tree rect { fill: var(--white); stroke: #7fa3ad; stroke-width: 2; }
+.tree .full rect { fill: var(--sun); stroke: var(--deep); }
+.tree .path rect { stroke: var(--red); stroke-width: 4; }
+.tree .root rect { fill: var(--deep); stroke: var(--deep); }
+.tree text { font: 600 13px var(--body); fill: var(--deep); text-anchor: middle; }
+.tree .root text { fill: var(--white); }
+.tree .num { display: none; }
+.inside > p + p { margin-top: 12px; } .inside > p { max-width: 75ch; }
+footer { padding-bottom: 40px; }
+a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+
+@media (max-width: 860px) {
+  .play { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; gap: 16px 34px; }
+  .steps li:nth-child(2)::after { display: none; }
+}
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  main, footer { padding: 0 14px; }
+  .box, .inside { padding: 14px; }
+  .deck { padding: 0 8px; gap: 10px; }
+  .person { flex: 1; grid-template-columns: 1fr; padding: 10px 10px 0; }
+  .person svg { width: 60px; height: 60px; grid-row: auto; order: 3; justify-self: center; }
+  .acts { flex-direction: column; padding-bottom: 8px; }
+  .basin { height: 280px; border-width: 6px; }
+  .slots { left: 8px; right: 8px; bottom: 8px; gap: 6px; grid-template-columns: repeat(4, 1fr); }
+  .slots li { height: 42px; }
+  .slots li.full b { font-size: .85rem; }
+  .marks { display: none; }
+  .total { top: 14px; padding: 4px 16px 6px; }
+  .total b { font-size: 2.3rem; }
+  .result { padding: 14px; }
+  .result svg { width: 36px; height: 36px; }
+  .result strong { font-size: 1.25rem; }
+  .pair { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .cheats, .steps { grid-template-columns: 1fr; }
+  .steps { gap: 30px; }
+  .steps li:nth-child(2)::after { display: block; }
+  .steps li:not(:last-child)::after { top: auto; bottom: -21px; right: 50%; transform: translateX(50%) rotate(135deg); }
+  .tree .code { display: none; }
+  .tree .num { display: block; font-size: 30px; }
+  .tree .root text { font-size: 28px; }
+  .who { gap: 6px; }
+  h2 { font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rob this pool</h1>
+    <p>A toy private pool with pretend money. Maya and Leo each start with 50. Put their money in, then help Maya steal Leo's.</p>
+  </header>
+
+  <section aria-label="The pool" id="scene">
+    <div class="deck">
+      <div class="person maya">
+        <svg viewBox="0 0 74 74" aria-hidden="true"><path d="M8 74c0-17 12-25 29-25s29 8 29 25z" fill="#c62828"/><circle cx="37" cy="33" r="19" fill="#b87850"/><path d="M17 31a20 20 0 0 1 40 0z" fill="#c62828"/><circle cx="30" cy="36" r="2.4" fill="#083f56"/><circle cx="44" cy="36" r="2.4" fill="#083f56"/><path d="M31 43q7 5 13-1" fill="none" stroke="#083f56" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <p class="who"><strong>Maya</strong><span>has <b id="maya-cash">50</b></span></p>
+        <div class="acts"><button id="maya-in">Put in 50</button><button id="maya-out">Take out 50</button></div>
+      </div>
+      <div class="person leo">
+        <svg viewBox="0 0 74 74" aria-hidden="true"><path d="M8 74c0-17 12-25 29-25s29 8 29 25z" fill="#ffc93c"/><circle cx="37" cy="33" r="19" fill="#d9a273"/><path d="M17 31a20 20 0 0 1 40 0z" fill="#ffc93c"/><circle cx="30" cy="36" r="2.4" fill="#083f56"/><circle cx="44" cy="36" r="2.4" fill="#083f56"/><path id="leo-mouth" d="M30 43q7 4 14 0" fill="none" stroke="#083f56" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <p class="who"><strong>Leo</strong><span>has <b id="leo-cash">50</b></span></p>
+        <div class="acts"><button id="leo-in">Put in 50</button><button id="leo-out">Take out 50</button></div>
+      </div>
+    </div>
+    <div class="basin" id="basin" data-empty="true">
+      <div class="water" id="water"></div>
+      <div class="marks" aria-hidden="true"><span style="bottom:41%">50</span><span style="bottom:82%">100</span></div>
+      <p class="total"><b id="balance">0</b>in the pool</p>
+      <ol class="slots" id="slots" aria-label="Locked notes"></ol>
+    </div>
+  </section>
+
+  <div class="result" id="result">
+    <svg viewBox="0 0 46 46" aria-hidden="true"><g class="i-start"><path d="M23 7v28M12 24l11 11 11-11"/></g><g class="i-ok"><path d="M9 24l10 10 19-22"/></g><g class="i-blocked"><circle cx="23" cy="23" r="17"/><path d="M11 11l24 24"/></g><g class="i-robbed"><path d="M23 6l19 33H4zM23 19v9M23 33.5v.5"/></g></svg>
+    <div role="status"><strong id="headline"></strong><p id="why"></p></div>
+  </div>
+
+  <div class="play">
+    <section class="box">
+      <div class="head"><h2>Help Maya cheat</h2><button id="reset">Start again</button></div>
+      <p class="hint" id="hint"></p>
+      <div class="cheats">
+          <button class="cheat" data-cheat="twice"><svg viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="6" width="25" height="19" rx="3"/><rect x="16" y="20" width="25" height="19" rx="3" fill="#fff"/><path d="M23 30h11"/></svg><span><b>Spend a note twice</b><small>Take out her 50, then use the same note again.</small><span class="tag">Not tried</span></span></button>
+          <button class="cheat" data-cheat="amount"><svg viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="11" width="28" height="27" rx="3"/><path d="M12 30h8M39 6L23 22l-2 6 6-2L43 10z" fill="#fff"/></svg><span><b>Change the amount</b><small>Turn her 50 note into 5,000.</small><span class="tag">Not tried</span></span></button>
+          <button class="cheat" data-cheat="fake"><svg viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="9" width="34" height="28" rx="3" stroke-dasharray="5 5"/><path d="M18 19q0-5 5-5t5 5q0 3-5 5v2M23 31.5v.5"/></svg><span><b>Invent a note</b><small>Make up a note that nobody put in.</small><span class="tag">Not tried</span></span></button>
+          <button class="cheat" data-cheat="steal"><svg viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="14" cy="23" r="9"/><path d="M23 23h19M42 23v7M34 23v5"/></svg><span><b>Use Leo's note</b><small>Try to take out Leo's 50 with her own key.</small><span class="tag">Not tried</span></span></button>
+      </div>
+    </section>
+    <section class="box safety" id="safety">
+      <h2>Safety check</h2>
+      <button class="switch" id="switch" role="switch" aria-checked="true" aria-label="Block used notes"><i aria-hidden="true"></i><span>Block used notes<br><b id="switch-state">On</b></span></button>
+      <p>When a note is spent, the pool saves its one-time tag, called a nullifier. This check refuses any tag it has seen before.</p>
+      <p><b>Try this:</b> turn it off, then spend a note twice.</p>
+    </section>
+  </div>
+
+  <div class="more">
+    <details class="box" open>
+      <summary><h2>Who can see what</h2></summary>
+      <div class="inside pair">
+        <div class="pane open">
+          <h3>Everyone can see</h3>
+          <p>Codes and amounts, but no names.</p>
+          <table><thead><tr><th>Slot</th><th>Locked note</th><th>Put in</th></tr></thead><tbody id="public"></tbody></table>
+          <dl class="facts"><dt>Pool fingerprint</dt><dd id="root"></dd><dt>Used tags</dt><dd id="tags"></dd></dl>
+        </div>
+        <div class="pane secret">
+          <h3>Only the owner should know</h3>
+          <p>Each note, and the key that proves who owns it.</p>
+          <table><thead><tr><th>Whose</th><th>Amount</th><th>Salt</th><th>Secret key</th></tr></thead><tbody id="private"></tbody></table>
+        </div>
+      </div>
+    </details>
+    <details class="box" id="how">
+      <summary><h2>What happens to Maya's note</h2></summary>
+      <div class="inside">
+        <ol class="steps">
+          <li><h3>1. Note</h3>Maya writes down the amount, her owner code and a random salt.<output id="s-note"></output></li>
+          <li><h3>2. Lock</h3>A hash turns the note into a code. Nobody can read the note from it.<output id="s-lock"></output></li>
+          <li><h3>3. Fingerprint</h3>All 8 slots are combined into one code for the whole pool.<output id="s-root"></output></li>
+          <li><h3>4. Tag</h3>Spending the note reveals a one-time tag. The pool remembers it.<output id="s-tag"></output></li>
+        </ol>
+        <figure>
+          <svg class="tree" id="tree" viewBox="0 0 800 250" role="img" aria-label="Eight slots at the bottom join in pairs, three times, to make one pool fingerprint at the top."></svg>
+          <figcaption id="tree-text"></figcaption>
+        </figure>
+      </div>
+    </details>
+    <details class="box">
+      <summary><h2>Why this toy isn't private</h2></summary>
+      <div class="inside">
+        <p>To check a withdrawal, this pool reads the secret side too. A real pool must never do that. It asks for a zero-knowledge proof instead, which shows you followed the rules without showing your note or your key.</p>
+        <p>Amounts give clues as well. If 50 goes in and 50 comes out a minute later, people can guess. On a real blockchain, they can usually see which account made the deposit too.</p>
+      </div>
+    </details>
+  </div>
+</main>
+<footer>
+  <p>For learning only. Never use this with real money. Nothing you do here leaves your browser. This is not Horizen code. <a href="https://github.com/smilewithkhushi/tiny-private-pool">Read the code on GitHub</a></p>
+</footer>
+<script src="pool-web.js"></script>
+<script>
+const { newKey, newNote, lockOf, rootOf, pathOf, nullifierOf, Pool, DEPTH } = TinyPool;
+const $ = (id) => document.getElementById(id);
+const short = (code) => code.slice(0, 6) + '…';
+const AMOUNT = 50;
+let pool, people, tried;
+
+function say(kind, headline, why) {
+  $('result').dataset.kind = kind; $('headline').textContent = headline; $('why').textContent = why;
+}
+function reset() {
+  pool = new Pool(); tried = {};
+  people = { maya: { name: 'Maya', key: newKey(), cash: 50, put: 0, took: 0, notes: [] }, leo: { name: 'Leo', key: newKey(), cash: 50, put: 0, took: 0, notes: [] } };
+  say('start', 'The pool is empty', 'Start by putting in 50 for Maya and 50 for Leo.');
+  draw();
+}
+const unspent = (who) => people[who].notes.find((n) => !n.spent);
+const latest = (who) => people[who].notes.at(-1);
+const ask = (item, key, note = item.note) => ({ note, secret: key.secret, index: item.index, path: pathOf(pool.leaves, item.index) });
+
+// The toy rules don't check that the pool still has money, so the page does.
+function withdraw(request) {
+  const before = { used: new Set(pool.used), balance: pool.balance };
+  const paid = pool.withdraw(request);
+  if (pool.balance < 0) { pool.used = before.used; pool.balance = before.balance; throw new Error('pool is empty'); }
+  return paid;
+}
+function putIn(who) {
+  const p = people[who], note = newNote(AMOUNT, p.key.owner);
+  try {
+    const index = pool.deposit(AMOUNT, lockOf(note));
+    p.notes.push({ note, index, spent: false }); p.cash -= AMOUNT; p.put += AMOUNT;
+    say('ok', `${p.name} put in 50`, `The note is locked in slot ${index + 1}. Everyone can see the lock, but not whose note it is.`);
+  } catch { say('blocked', 'All 8 slots are full', 'This tiny pool only has room for 8 notes. Start again to empty it.'); }
+  draw();
+}
+function takeOut(who) {
+  const p = people[who], item = unspent(who);
+  try {
+    p.cash += withdraw(ask(item, p.key)); p.took += AMOUNT; item.spent = true;
+    say('ok', `${p.name} took out 50`, `The pool checked three things: it is ${p.name}'s note, it is in the pool, and it was not used before. Its one-time tag is now marked as used.`);
+  } catch { say('robbed', `${p.name} can't get the 50 back`, `${p.name}'s note is real, but the pool is empty. Someone spent a note twice.`); }
+  draw();
+}
+const why = {
+  'note already spent': ['Blocked: that note was already spent', 'The same note always makes the same one-time tag. The pool has seen this tag before, so it refuses to pay.'],
+  'note is not in the pool': ['Blocked: that note is not in the pool', ''],
+  'not your note': ["Blocked: that isn't Maya's note", "Leo's note is locked to Leo's secret key. Maya only has her own."],
+  'pool is empty': ['Nothing left to steal', 'The pool would have paid Maya again, but there is no money left in it.'],
+};
+function cheat(kind) {
+  tried[kind] = 'blocked';
+  const maya = people.maya, mine = latest('maya');
+  let first = '';
+  try {
+    if (kind === 'twice') {
+      let item = maya.notes.find((n) => n.spent);
+      if (!item) { item = mine; maya.cash += withdraw(ask(item, maya.key)); maya.took += AMOUNT; item.spent = true; first = 'Maya took out her own 50, then tried the same note again. '; }
+      maya.cash += withdraw(ask(item, maya.key)); maya.took += AMOUNT;
+      tried.twice = 'worked';
+      const leo = unspent('leo');
+      const gone = leo && pool.balance < AMOUNT;
+      say('robbed', `Maya put in ${maya.put} and took out ${maya.took}`, gone ? "The pool paid the same note twice. Leo's money is gone. Now try taking out Leo's 50." : 'The pool paid the same note twice, because nothing checked whether it was used.');
+    } else {
+      const request = kind === 'amount' ? ask(mine, maya.key, { ...mine.note, amount: 5000 })
+        : kind === 'fake' ? ask(mine, maya.key, newNote(AMOUNT, maya.key.owner))
+        : ask(latest('leo'), maya.key);
+      withdraw(request);
+      tried[kind] = 'worked';
+      say('robbed', 'That should not have worked', 'You found a real bug. Please open an issue on GitHub.');
+    }
+  } catch (e) {
+    if (e.message === 'pool is empty') tried[kind] = 'empty';
+    const [headline, text] = why[e.message] ?? ['Blocked', e.message];
+    const extra = kind === 'amount' ? 'Changing the amount changes the lock completely, so it no longer matches anything in the pool.' : kind === 'fake' ? 'Maya made up a note, but nobody ever put it in. It leads to a different fingerprint, so the pool can tell.' : '';
+    say('blocked', headline, first + (text || extra));
+  }
+  draw();
+}
+function drawSteps() {
+  const mine = latest('maya'), waiting = 'Waiting for a deposit';
+  $('s-note').textContent = mine ? `50, ${short(mine.note.owner)}, ${short(mine.note.salt)}` : waiting;
+  $('s-lock').textContent = mine ? short(pool.leaves[mine.index]) : waiting;
+  $('s-root').textContent = mine ? short(rootOf(pool.leaves)) : waiting;
+  $('s-tag').textContent = !mine ? waiting : mine.spent ? short(nullifierOf(people.maya.key.secret, pool.leaves[mine.index])) : 'Secret until she spends it';
+  // the tree: row 0 is the 8 slots, the last row is the fingerprint
+  let lines = '', boxes = '';
+  const x = (row, i) => (i + .5) * 800 / 2 ** (DEPTH - row), y = (row) => 220 - row * 66;
+  for (let row = 0; row <= DEPTH; row++) for (let i = 0; i < 2 ** (DEPTH - row); i++) {
+    const path = mine && mine.index >> row === i, root = row === DEPTH, wide = root ? 190 : row ? 44 : 84;
+    if (!root) lines += `<line class="${path ? 'path' : ''}" x1="${x(row, i)}" y1="${y(row) - 16}" x2="${x(row + 1, i >> 1)}" y2="${y(row + 1) + 16}"/>`;
+    const label = root ? 'Fingerprint' : row ? '' : pool.leaves[i] ? short(pool.leaves[i]) : 'Empty';
+    boxes += `<g class="${path ? 'path ' : ''}${root ? 'root' : !row && pool.leaves[i] ? 'full' : ''}"><rect x="${x(row, i) - wide / 2}" y="${y(row) - 16}" width="${wide}" height="32" rx="6"/><text class="${row ? '' : 'code'}" x="${x(row, i)}" y="${y(row) + (root ? 0 : 5)}"${root ? ' dominant-baseline="central"' : ''}>${label}</text>${row ? '' : `<text class="num" x="${x(row, i)}" y="${y(row)}" dominant-baseline="central">${i + 1}</text>`}</g>`;
+  }
+  $('tree').innerHTML = lines + boxes;
+  $('tree-text').textContent = mine ? `The red line runs from Maya's note in slot ${mine.index + 1} up to the fingerprint. If the note changes, the line leads to a different fingerprint and the pool says no.` : "Put in Maya's 50 to see how her note connects to the fingerprint.";
+}
+// On a phone the buttons sit below the pool, so bring it back into view.
+function showPool() {
+  if ($('basin').getBoundingClientRect().top >= 0) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('basin').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+}
+function rows(body, list, blank, width) {
+  body.replaceChildren(...(list.length ? list : [[blank]]).map((cells) => {
+    const tr = document.createElement('tr');
+    for (const text of cells) { const td = document.createElement('td'); td.textContent = text; if (!list.length) td.colSpan = width; tr.append(td); }
+    return tr;
+  }));
+}
+function draw() {
+  $('balance').textContent = pool.balance;
+  $('water').style.height = pool.balance * 0.82 + '%';
+  $('basin').dataset.empty = pool.balance === 0;
+  for (const who of ['maya', 'leo']) {
+    $(who + '-cash').textContent = people[who].cash;
+    $(who + '-in').disabled = people[who].cash < AMOUNT;
+    $(who + '-out').disabled = !unspent(who);
+  }
+  const robbed = unspent('leo') && pool.balance < AMOUNT;
+  $('leo-mouth').setAttribute('d', robbed ? 'M30 46q7 -6 14 0' : 'M30 43q7 4 14 0');
+  $('slots').replaceChildren(...Array.from({ length: 2 ** DEPTH }, (_, i) => {
+    const li = document.createElement('li'), code = pool.leaves[i];
+    if (code) { li.className = 'full'; const b = document.createElement('b'); b.textContent = short(code); li.append('Locked', document.createElement('br'), b); }
+    else li.textContent = 'Empty';
+    return li;
+  }));
+  const ready = latest('maya') && latest('leo');
+  document.querySelectorAll('[data-cheat]').forEach((b) => {
+    const state = tried[b.dataset.cheat], tag = b.querySelector('.tag');
+    b.disabled = !ready; tag.dataset.state = state ?? '';
+    tag.textContent = { blocked: 'Blocked', worked: 'It worked', empty: 'Nothing left' }[state] ?? 'Not tried';
+  });
+  $('hint').textContent = ready ? 'Pick a trick and see if the pool stops her.' : 'First, put in 50 for Maya and 50 for Leo.';
+  $('switch').setAttribute('aria-checked', pool.checkNullifiers);
+  $('switch-state').textContent = pool.checkNullifiers ? 'On' : 'Off';
+  $('safety').dataset.on = pool.checkNullifiers;
+  drawSteps();
+  rows($('public'), pool.leaves.map((code, i) => [i + 1, short(code), AMOUNT]), 'No notes yet', 3);
+  $('root').textContent = short(rootOf(pool.leaves));
+  $('tags').textContent = pool.used.size ? [...pool.used].map(short).join(', ') : 'none yet';
+  rows($('private'), Object.values(people).flatMap((p) => p.notes.map((n) => [p.name, n.note.amount, short(n.note.salt), short(p.key.secret)])), 'No notes yet', 4);
+}
+for (const who of ['maya', 'leo']) { $(who + '-in').onclick = () => putIn(who); $(who + '-out').onclick = () => takeOut(who); }
+document.querySelectorAll('[data-cheat]').forEach((b) => { b.onclick = () => { showPool(); cheat(b.dataset.cheat); }; });
+$('switch').onclick = () => {
+  pool.checkNullifiers = !pool.checkNullifiers;
+  pool.checkNullifiers ? say('ok', 'The check is back on', 'The pool refuses any note it has already paid.') : say('off', 'The check is off', 'The pool no longer notices when a note is used again. Now try spending one twice.');
+  draw();
+};
+$('reset').onclick = () => { reset(); showPool(); };
+reset();
+</script>
+</body>
+</html>
