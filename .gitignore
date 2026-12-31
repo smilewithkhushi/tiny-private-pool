@@ -1,0 +1,29 @@
+# secrets and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+secrets.*
+credentials*.json
+wallet*.json
+.npmrc
+
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# logs and temporary files
+*.log
+*.tmp
+
+# computer and editor files
+.DS_Store
+.vscode/
+.idea/
